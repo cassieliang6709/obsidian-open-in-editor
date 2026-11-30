@@ -1,7 +1,7 @@
 {
-  "id": "open-in-editor",
-  "name": "Open in Editor",
-  "version": "1.0.1",
+  "id": "open-links-in-editor",
+  "name": "Open Links in Editor",
+  "version": "1.0.2",
   "minAppVersion": "1.5.0",
   "description": "Make file:// links, #L line jumps, inline code paths, and web links clickable in notes and plugin views, and open them in your code editor or browser.",
   "author": "Liang Yue (Cassie)",

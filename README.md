@@ -1,4 +1,4 @@
-# Open in Editor (Obsidian Plugin)
+# Open Links in Editor (Obsidian Plugin)
 
 Make `file://` links, `#L` line-number jumps, inline code paths, and web links clickable across Obsidian notes and third-party plugin views (such as [Claudian](https://github.com/YishenTu/claudian)).
 
@@ -12,7 +12,7 @@ If you use AI coding agents (Claude Code, Codex, Antigravity, Cursor) inside Obs
 2. **Obsidian 1.15.1 double-appends `#L` fragments.** In Obsidian's Electron main process, the `file://` URL parser strips `#L10-L20` after assigning the path variable and then appends the fragment again, turning `file:///path/foo.py#L10-L20` into an invalid path.
 3. **OS default handlers miss code editors.** Even when `shell.openPath()` succeeds, macOS opens `.md` files in whatever Markdown viewer is registered and has no default handler for many source files.
 
-`Open in Editor` intercepts these clicks at the window capture phase and routes every link cleanly without patching other plugins.
+`Open Links in Editor` intercepts these clicks at the window capture phase and routes every link cleanly without patching other plugins.
 
 ## What it handles
 
@@ -29,7 +29,7 @@ Inline `<code>` detection only activates when the path exists on disk or parses 
 
 ## Supported Editors
 
-Configure in **Settings -> Open in Editor**:
+Configure in **Settings -> Open Links in Editor**:
 
 - **VS Code** (`vscode://file/...`)
 - **Cursor** (`cursor://file/...`)
@@ -50,8 +50,8 @@ Optional toggles:
 ### Manual install (zero build step)
 
 1. Download `manifest.json` and `main.js` from this repository (or the latest GitHub Release).
-2. Copy both files into `<YourVault>/.obsidian/plugins/open-in-editor/`.
-3. Reload Obsidian and enable **Open in Editor** under **Settings -> Community Plugins**.
+2. Copy both files into `<YourVault>/.obsidian/plugins/open-links-in-editor/`.
+3. Reload Obsidian and enable **Open Links in Editor** under **Settings -> Community Plugins**.
 
 ### Via BRAT
 
