@@ -1,6 +1,6 @@
 {
   "name": "obsidian-open-in-editor",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Obsidian desktop plugin to open file:// links, #L line jumps, inline code paths, and web links in VS Code, Cursor, Windsurf, Antigravity, Zed, or your default browser.",
   "main": "main.js",
   "scripts": {

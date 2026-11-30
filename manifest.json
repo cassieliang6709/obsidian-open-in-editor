@@ -1,9 +1,9 @@
 {
   "id": "open-in-editor",
   "name": "Open in Editor",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "1.5.0",
-  "description": "Make file:// links, #L line jumps, inline code paths, and web links reliably clickable across Obsidian notes and plugin views (including Claudian).",
+  "description": "Make file:// links, #L line jumps, inline code paths, and web links clickable in notes and plugin views, and open them in your code editor or browser.",
   "author": "Liang Yue (Cassie)",
   "authorUrl": "https://github.com/cassieliang6709",
   "isDesktopOnly": true
