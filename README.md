@@ -2,6 +2,8 @@
 
 Make `file://` links, `#L` line-number jumps, inline code paths, and web links clickable across Obsidian notes and third-party plugin views (such as [Claudian](https://github.com/YishenTu/claudian)).
 
+![Clicking an inline code path ending in :90 in Obsidian opens links.test.js at line 90 in VS Code](docs/demo.gif)
+
 ## Why this plugin exists
 
 If you use AI coding agents (Claude Code, Codex, Antigravity, Cursor) inside Obsidian, clicking local file links fails for three separate reasons:
