@@ -352,7 +352,7 @@ function resolveTarget(rawText, app, options = {}) {
 
   const parsed = splitPathSuffix(candidate);
   const target = buildFileTarget(app, parsed.filePath, parsed.line, parsed.column);
-  if (!target.exists) {
+  if (!target.exists && !options.allowMissingAbsolutePath) {
     return null;
   }
 
@@ -390,7 +390,11 @@ function pickCliBinary(editorConfig, customCliPath) {
 function openInEditor(settings, filePath, line, column) {
   const editorConfig = getEditorConfig(settings.editor);
   if (!editorConfig.scheme) {
-    shell.openPath(filePath);
+    shell.openPath(filePath).then((error) => {
+      if (error) new Notice(`Could not open ${filePath}: ${error}`);
+    }).catch((error) => {
+      new Notice(`Could not open ${filePath}: ${error.message}`);
+    });
     return;
   }
 
@@ -547,6 +551,30 @@ class OpenInEditorPlugin extends Plugin {
     await this.saveData(this.settings);
   }
 
+  resolveFromCodeMirror(domTarget) {
+    const linkToken = domTarget.closest(".cm-link, .cm-url");
+    const editorElement = linkToken?.closest(".cm-editor");
+    if (!editorElement) return null;
+
+    // Live Preview tables use a separate CodeMirror editor for the active cell.
+    const activeEditor = this.app.workspace.activeEditor?.editor?.cm;
+    const editor = activeEditor?.constructor.findFromDOM?.(editorElement);
+    if (!editor) return null;
+
+    const position = editor.posAtDOM(linkToken);
+    const line = editor.state.doc.lineAt(position);
+    const offset = position - line.from;
+    const markdownLink = /(?<![!\\])\[(?:\\.|[^\]\\])*\]\(\s*(?:<(\/(?!\/)[^>\n]*)>|(\/(?!\/)(?:\\.|[^\s()\\]|\([^()\n]*\))+))(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?\s*\)/g;
+    for (const match of line.text.matchAll(markdownLink)) {
+      if (offset < match.index || offset >= match.index + match[0].length) continue;
+
+      const filePath = (match[1] || match[2]).replace(/\\([\\()[\]<> ])/g, "$1");
+      const target = resolveTarget(filePath, this.app, { allowMissingAbsolutePath: true });
+      if (target) return { target, source: "anchor", element: linkToken };
+    }
+    return null;
+  }
+
   resolveFromDomTarget(domTarget, { allowCode, isModKey, isContextMenu }) {
     if (!domTarget || typeof domTarget.closest !== "function") {
       return null;
@@ -554,7 +582,7 @@ class OpenInEditorPlugin extends Plugin {
 
     const anchor = domTarget.closest("a[href], a[data-href]");
     if (anchor) {
-      const rawHref = anchor.getAttribute("href") || anchor.getAttribute("data-href");
+      const rawHref = anchor.getAttribute("data-href") || anchor.getAttribute("href");
       if (!rawHref || rawHref.startsWith("#")) {
         return null;
       }
@@ -572,7 +600,10 @@ class OpenInEditorPlugin extends Plugin {
       // Keep Obsidian's native internal-link behavior (hover preview, headings, context menu)
       // for indexed Vault notes, while rescuing hidden files (.obsidian/...) and absolute/home links.
       const skipIndexedVaultNotes = isInternal && !isExplicitExternal && !isHomeOrAbs;
-      const target = resolveTarget(trimmedHref, this.app, { skipIndexedVaultNotes });
+      const target = resolveTarget(trimmedHref, this.app, {
+        skipIndexedVaultNotes,
+        allowMissingAbsolutePath: trimmedHref.startsWith("/") && !trimmedHref.startsWith("//"),
+      });
       if (!target) {
         return null;
       }
@@ -588,6 +619,9 @@ class OpenInEditorPlugin extends Plugin {
 
       return { target, source: "anchor", element: anchor };
     }
+
+    const markdownLink = this.resolveFromCodeMirror(domTarget);
+    if (markdownLink) return markdownLink;
 
     if (!allowCode || !this.settings.enableInlineCodeLinks) {
       return null;
@@ -895,7 +929,7 @@ class OpenInEditorPlugin extends Plugin {
     // Intercept Live Preview Cmd/Ctrl+Click (CodeMirror opens external URLs via window.open).
     const originalWindowOpen = win.open;
     const plugin = this;
-    win.open = function patchedOpen(url, ...rest) {
+    const patchedOpen = function patchedOpen(url, ...rest) {
       if (typeof url === "string") {
         const target = resolveTarget(url, plugin.app);
         if (target && (target.kind === "file" || target.kind === "scheme")) {
@@ -914,6 +948,8 @@ class OpenInEditorPlugin extends Plugin {
       }
       return originalWindowOpen.call(this, url, ...rest);
     };
+
+    win.open = patchedOpen;
 
     doc.addEventListener("mousedown", onMouseDown, true);
     doc.addEventListener("mouseover", onMouseOver, true);
