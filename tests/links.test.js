@@ -178,3 +178,62 @@ test("parseFileUrl handles unencoded spaces in file:// links safely", () => {
     column: null,
   });
 });
+
+test("Live Preview resolves the selected absolute link in a nested table editor", () => {
+  const Plugin = require("../main.js");
+  const plugin = new Plugin();
+  const text = "[first](/first.md) | [second](</missing folder/second.md>)";
+  const editorElement = {};
+  const token = { closest: (selector) => selector === ".cm-editor" ? editorElement : null };
+  const cell = {
+    posAtDOM: () => 40 + text.indexOf("second"),
+    state: { doc: { lineAt: () => ({ text, from: 40 }) } },
+  };
+  class Editor {
+    static findFromDOM(element) {
+      return element === editorElement ? cell : null;
+    }
+  }
+  plugin.app = { workspace: { activeEditor: { editor: { cm: new Editor() } } } };
+  const dom = { closest: (selector) => selector === ".cm-link, .cm-url" ? token : null };
+  const result = plugin.resolveFromDomTarget(dom, { isModKey: true });
+  assert.equal(result.source, "anchor");
+  assert.equal(result.target.filePath, "/missing folder/second.md");
+  assert.equal(result.target.exists, false);
+
+  cell.posAtDOM = () => 40 + text.indexOf("|");
+  assert.equal(plugin.resolveFromDomTarget(dom, {}), null);
+  plugin.app.workspace.activeEditor = null;
+  assert.equal(plugin.resolveFromDomTarget(dom, {}), null);
+});
+
+test("Reading view prefers the original absolute data-href over rewritten href", () => {
+  const Plugin = require("../main.js");
+  const plugin = new Plugin();
+  plugin.app = {};
+  const anchor = {
+    classList: { contains: () => true },
+    getAttribute: (name) => name === "data-href" ? "/missing/file.md" : "app://local/file.md",
+  };
+  const result = plugin.resolveFromDomTarget({ closest: () => anchor }, {});
+  assert.equal(result.target.filePath, "/missing/file.md");
+  assert.equal(result.target.exists, false);
+});
+
+test("detaching restores only the window.open handler installed by this plugin", () => {
+  const Plugin = require("../main.js");
+  const plugin = new Plugin();
+  plugin.windowCleanups = new Map();
+  const original = () => {};
+  const win = { open: original, document: new EventTarget() };
+  plugin.attachToWindow(win);
+  assert.notEqual(win.open, original);
+  plugin.detachFromWindow(win);
+  assert.equal(win.open, original);
+  plugin.attachToWindow(win);
+  const other = () => {};
+  win.open = other;
+  plugin.onunload();
+  assert.equal(win.open, other);
+  assert.equal(plugin.windowCleanups.size, 0);
+});
